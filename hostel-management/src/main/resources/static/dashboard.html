@@ -834,8 +834,11 @@
                         <h3 class="card-title">Daily Attendance</h3>
                         <div style="display: flex; gap: 10px;">
                             <input type="date" id="attendanceDate" class="form-control" style="padding: 8px 12px; border: 2px solid #e0e0e0; border-radius: 8px;">
+                            <button class="btn btn-success" onclick="markAllPresent()">
+                                <i class="fas fa-check-double"></i> Mark All Present
+                            </button>
                             <button class="btn btn-primary" onclick="showMarkAttendanceModal()">
-                                <i class="fas fa-plus"></i> Mark Attendance
+                                <i class="fas fa-plus"></i> Mark Individual
                             </button>
                         </div>
                     </div>

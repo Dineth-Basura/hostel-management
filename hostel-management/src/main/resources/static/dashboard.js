@@ -765,9 +765,15 @@ let allAttendance = [];
 
 async function loadAttendance() {
     try {
+        // Get all attendance records
         const response = await fetch(`${API_BASE}/attendance`);
         const result = await response.json();
         allAttendance = result.data || [];
+
+        // Get all residents to show unmarked ones too
+        const residentsRes = await fetch(`${API_BASE}/residents`);
+        const residentsData = await residentsRes.json();
+        const allResidentsList = residentsData.data || [];
 
         // Set default date to today
         const dateInput = document.getElementById('attendanceDate');
@@ -795,15 +801,33 @@ async function loadAttendance() {
                     <div style="color: #666; font-size: 13px;">On Leave</div>
                 </div>
                 <div style="background: rgba(99,102,241,0.1); padding: 20px; border-radius: 12px; text-align: center;">
-                    <div style="font-size: 28px; font-weight: 700; color: #6366f1;">${stats.total || 0}</div>
-                    <div style="color: #666; font-size: 13px;">Total Marked</div>
+                    <div style="font-size: 28px; font-weight: 700; color: #6366f1;">${allResidentsList.filter(r => r.status === 'ACTIVE').length}</div>
+                    <div style="color: #666; font-size: 13px;">Total Residents</div>
                 </div>
             </div>
         `;
 
+        // Get today's date
+        const today = new Date().toISOString().split('T')[0];
+
+        // Filter attendance for today
+        const todayAttendance = allAttendance.filter(a => a.date === today);
+
+        // Create a map of resident IDs who have attendance marked today
+        const markedResidentIds = new Set(todayAttendance.map(a => a.residentId));
+
+        // Get unmarked active residents
+        const unmarkedResidents = allResidentsList.filter(r =>
+            r.status === 'ACTIVE' && !markedResidentIds.has(r.id)
+        );
+
         const tbody = document.getElementById('attendanceTableBody');
-        if (allAttendance.length > 0) {
-            tbody.innerHTML = allAttendance.map(a => `
+
+        let tableContent = '';
+
+        // Show marked attendance first
+        if (todayAttendance.length > 0) {
+            tableContent += todayAttendance.map(a => `
                 <tr>
                     <td><strong>${a.residentName || 'N/A'}</strong></td>
                     <td>${a.roomNumber || 'N/A'}</td>
@@ -813,17 +837,42 @@ async function loadAttendance() {
                     <td>${a.checkOutTime || '-'}</td>
                     <td>${a.remarks || '-'}</td>
                     <td>
-                        <button class="btn btn-sm btn-success" onclick="quickMarkAttendance(${a.residentId}, 'PRESENT')"><i class="fas fa-check"></i></button>
-                        <button class="btn btn-sm btn-danger" onclick="quickMarkAttendance(${a.residentId}, 'ABSENT')"><i class="fas fa-times"></i></button>
-                        <button class="btn btn-sm btn-danger" onclick="deleteAttendance(${a.id})"><i class="fas fa-trash"></i></button>
+                        <button class="btn btn-sm btn-success" onclick="quickMarkAttendance(${a.residentId}, 'PRESENT')" title="Mark Present"><i class="fas fa-check"></i></button>
+                        <button class="btn btn-sm btn-warning" onclick="quickMarkAttendance(${a.residentId}, 'LEAVE')" title="Mark Leave"><i class="fas fa-plane"></i></button>
+                        <button class="btn btn-sm btn-danger" onclick="quickMarkAttendance(${a.residentId}, 'ABSENT')" title="Mark Absent"><i class="fas fa-times"></i></button>
                     </td>
                 </tr>
             `).join('');
+        }
+
+        // Show unmarked residents
+        if (unmarkedResidents.length > 0) {
+            tableContent += unmarkedResidents.map(r => `
+                <tr style="background: rgba(245,158,11,0.05);">
+                    <td><strong>${r.name || 'N/A'}</strong></td>
+                    <td>${r.roomNumber || 'N/A'}</td>
+                    <td>${today}</td>
+                    <td><span class="badge badge-info">NOT MARKED</span></td>
+                    <td>-</td>
+                    <td>-</td>
+                    <td>-</td>
+                    <td>
+                        <button class="btn btn-sm btn-success" onclick="quickMarkAttendance(${r.id}, 'PRESENT')" title="Mark Present"><i class="fas fa-check"></i></button>
+                        <button class="btn btn-sm btn-warning" onclick="quickMarkAttendance(${r.id}, 'LEAVE')" title="Mark Leave"><i class="fas fa-plane"></i></button>
+                        <button class="btn btn-sm btn-danger" onclick="quickMarkAttendance(${r.id}, 'ABSENT')" title="Mark Absent"><i class="fas fa-times"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        if (tableContent) {
+            tbody.innerHTML = tableContent;
         } else {
-            tbody.innerHTML = '<tr><td colspan="8" class="empty-state"><i class="fas fa-clipboard-check"></i><p>No attendance records for today</p></td></tr>';
+            tbody.innerHTML = '<tr><td colspan="8" class="empty-state"><i class="fas fa-clipboard-check"></i><p>No residents found</p></td></tr>';
         }
     } catch (error) {
         console.error('Error loading attendance:', error);
+        document.getElementById('attendanceTableBody').innerHTML = '<tr><td colspan="8" class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Error loading attendance</p></td></tr>';
     }
 }
 
@@ -868,6 +917,35 @@ async function quickMarkAttendance(residentId, status) {
         if (result.success) { showToast(`Marked as ${status}!`); loadAttendance(); }
         else { showToast(result.message || 'Failed', 'error'); }
     } catch (error) { showToast('Failed', 'error'); }
+}
+
+async function markAllPresent() {
+    if (!confirm('Mark all active residents as PRESENT for today?')) return;
+
+    try {
+        // Get all active residents
+        const residentsRes = await fetch(`${API_BASE}/residents`);
+        const residentsData = await residentsRes.json();
+        const activeResidents = (residentsData.data || []).filter(r => r.status === 'ACTIVE');
+
+        showToast('Marking attendance...', 'warning');
+
+        // Mark each resident as present
+        let successCount = 0;
+        for (const resident of activeResidents) {
+            try {
+                const response = await fetch(`${API_BASE}/attendance/mark/${resident.id}?status=PRESENT`, { method: 'POST' });
+                const result = await response.json();
+                if (result.success) successCount++;
+            } catch (e) { console.error('Error marking', resident.id, e); }
+        }
+
+        showToast(`Marked ${successCount} residents as present!`);
+        loadAttendance();
+    } catch (error) {
+        console.error('Error:', error);
+        showToast('Failed to mark all present', 'error');
+    }
 }
 
 async function deleteAttendance(id) {
