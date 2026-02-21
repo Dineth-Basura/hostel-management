@@ -52,15 +52,15 @@ function showToast(message, type = 'success') {
         `;
         document.body.appendChild(toast);
     }
-    
+
     toast.style.background = type === 'success' ? '#22c55e' : type === 'error' ? '#ef4444' : '#f59e0b';
     toast.innerHTML = `<i class="fas fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'times-circle' : 'exclamation-circle'}"></i> ${message}`;
-    
+
     setTimeout(() => {
         toast.style.transform = 'translateY(0)';
         toast.style.opacity = '1';
     }, 10);
-    
+
     setTimeout(() => {
         toast.style.transform = 'translateY(100px)';
         toast.style.opacity = '0';
@@ -79,7 +79,7 @@ function updateLastRefresh() {
 
 // Navigation
 document.querySelectorAll('.nav-link').forEach(link => {
-    link.addEventListener('click', function(e) {
+    link.addEventListener('click', function (e) {
         e.preventDefault();
 
         document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
@@ -108,7 +108,7 @@ document.querySelectorAll('.nav-link').forEach(link => {
 
 // Load section data
 function loadSectionData(section) {
-    switch(section) {
+    switch (section) {
         case 'dashboard': loadDashboard(); break;
         case 'rooms': loadRooms(); break;
         case 'residents': loadResidents(); break;
@@ -133,13 +133,13 @@ async function refreshAllData() {
 async function loadDashboard() {
     try {
         document.getElementById('dashboardLoading').style.display = 'block';
-        
+
         const [roomsRes, residentsRes, paymentsRes, complaintsRes, visitsRes] = await Promise.all([
-            fetch(`${API_BASE}/rooms`).then(r => r.json()).catch(() => ({data: []})),
-            fetch(`${API_BASE}/residents`).then(r => r.json()).catch(() => ({data: []})),
-            fetch(`${API_BASE}/payments`).then(r => r.json()).catch(() => ({data: []})),
-            fetch(`${API_BASE}/complaints`).then(r => r.json()).catch(() => ({data: []})),
-            fetch(`${API_BASE}/visits`).then(r => r.json()).catch(() => ({data: []}))
+            fetch(`${API_BASE}/rooms`).then(r => r.json()).catch(() => ({ data: [] })),
+            fetch(`${API_BASE}/residents`).then(r => r.json()).catch(() => ({ data: [] })),
+            fetch(`${API_BASE}/payments`).then(r => r.json()).catch(() => ({ data: [] })),
+            fetch(`${API_BASE}/complaints`).then(r => r.json()).catch(() => ({ data: [] })),
+            fetch(`${API_BASE}/visits`).then(r => r.json()).catch(() => ({ data: [] }))
         ]);
 
         allRooms = roomsRes.data || [];
@@ -179,7 +179,7 @@ async function loadDashboard() {
 
 function loadRecentActivities() {
     const activities = [];
-    
+
     allComplaints.slice(0, 3).forEach(c => {
         activities.push({
             icon: 'exclamation-circle', color: 'orange',
@@ -187,7 +187,7 @@ function loadRecentActivities() {
             date: c.complaintDate
         });
     });
-    
+
     allPayments.filter(p => p.status === 'PAID').slice(0, 3).forEach(p => {
         activities.push({
             icon: 'check-circle', color: 'green',
@@ -217,7 +217,7 @@ function loadRecentActivities() {
 function loadPendingPaymentsOverview() {
     const pending = allPayments.filter(p => p.status === 'PENDING');
     const container = document.getElementById('pendingPaymentsList');
-    
+
     if (pending.length > 0) {
         container.innerHTML = `
             <table style="width: 100%;">
@@ -314,7 +314,7 @@ async function loadPayments() {
 
         const totalPending = allPayments.filter(p => p.status === 'PENDING').reduce((sum, p) => sum + (p.total || p.amount || 0), 0);
         const totalCollected = allPayments.filter(p => p.status === 'PAID').reduce((sum, p) => sum + (p.total || p.amount || 0), 0);
-        
+
         document.getElementById('paymentStatsContainer').innerHTML = `
             <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 20px;">
                 <div style="background: linear-gradient(135deg, rgba(245,158,11,0.1), rgba(245,158,11,0.05)); padding: 20px; border-radius: 12px; border-left: 4px solid #f59e0b;">
@@ -562,7 +562,7 @@ async function loadResidentsForSelect(selectId) {
 }
 
 // Form submissions
-document.getElementById('roomForm').addEventListener('submit', async function(e) {
+document.getElementById('roomForm').addEventListener('submit', async function (e) {
     e.preventDefault();
     const data = {
         roomNumber: document.getElementById('roomNumber').value,
@@ -575,14 +575,14 @@ document.getElementById('roomForm').addEventListener('submit', async function(e)
     };
     try {
         const url = editingRoomId ? `${API_BASE}/rooms/${editingRoomId}` : `${API_BASE}/rooms`;
-        const response = await fetch(url, { method: editingRoomId ? 'PUT' : 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data) });
+        const response = await fetch(url, { method: editingRoomId ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
         const result = await response.json();
         if (result.success) { showToast('Room saved!'); closeModal('roomModal'); loadRooms(); }
         else { showToast(result.message || 'Failed', 'error'); }
     } catch (error) { console.error('Error:', error); showToast('Failed', 'error'); }
 });
 
-document.getElementById('residentForm').addEventListener('submit', async function(e) {
+document.getElementById('residentForm').addEventListener('submit', async function (e) {
     e.preventDefault();
     const roomId = document.getElementById('residentRoom').value;
     const data = {
@@ -597,7 +597,7 @@ document.getElementById('residentForm').addEventListener('submit', async functio
     };
     try {
         const url = editingResidentId ? `${API_BASE}/residents/${editingResidentId}` : `${API_BASE}/residents`;
-        const response = await fetch(url, { method: editingResidentId ? 'PUT' : 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data) });
+        const response = await fetch(url, { method: editingResidentId ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
         const result = await response.json();
         if (result.success) {
             if (roomId && result.data?.id) { await fetch(`${API_BASE}/residents/${result.data.id}/assign-room/${roomId}`, { method: 'PUT' }); }
@@ -606,7 +606,7 @@ document.getElementById('residentForm').addEventListener('submit', async functio
     } catch (error) { console.error('Error:', error); showToast('Failed', 'error'); }
 });
 
-document.getElementById('paymentForm').addEventListener('submit', async function(e) {
+document.getElementById('paymentForm').addEventListener('submit', async function (e) {
     e.preventDefault();
     const amount = parseFloat(document.getElementById('paymentAmount').value) || 0;
     const food = parseFloat(document.getElementById('paymentFood').value) || 0;
@@ -621,14 +621,14 @@ document.getElementById('paymentForm').addEventListener('submit', async function
     };
     try {
         const url = editingPaymentId ? `${API_BASE}/payments/${editingPaymentId}` : `${API_BASE}/payments`;
-        const response = await fetch(url, { method: editingPaymentId ? 'PUT' : 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data) });
+        const response = await fetch(url, { method: editingPaymentId ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
         const result = await response.json();
         if (result.success) { showToast('Payment saved!'); closeModal('paymentModal'); loadPayments(); loadDashboard(); }
         else { showToast(result.message || 'Failed', 'error'); }
     } catch (error) { console.error('Error:', error); showToast('Failed', 'error'); }
 });
 
-document.getElementById('cleaningForm').addEventListener('submit', async function(e) {
+document.getElementById('cleaningForm').addEventListener('submit', async function (e) {
     e.preventDefault();
     const data = {
         area: document.getElementById('cleaningArea').value,
@@ -638,7 +638,7 @@ document.getElementById('cleaningForm').addEventListener('submit', async functio
         completionStatus: 'Pending'
     };
     try {
-        const response = await fetch(`${API_BASE}/cleaning`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data) });
+        const response = await fetch(`${API_BASE}/cleaning`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
         const result = await response.json();
         if (result.success) { showToast('Task added!'); closeModal('cleaningModal'); loadCleaning(); }
         else { showToast(result.message || 'Failed', 'error'); }
@@ -733,12 +733,12 @@ async function confirmAssignRoom(residentId) {
 }
 
 // Delete functions
-async function deleteRoom(id) { if (!confirm('Delete this room?')) return; try { const r = await fetch(`${API_BASE}/rooms/${id}`, {method: 'DELETE'}); const res = await r.json(); if (res.success) { showToast('Deleted!'); loadRooms(); } else showToast(res.message || 'Failed', 'error'); } catch (e) { showToast('Failed', 'error'); } }
-async function deleteResident(id) { if (!confirm('Delete this resident?')) return; try { const r = await fetch(`${API_BASE}/residents/${id}`, {method: 'DELETE'}); const res = await r.json(); if (res.success) { showToast('Deleted!'); loadResidents(); } else showToast(res.message || 'Failed', 'error'); } catch (e) { showToast('Failed', 'error'); } }
-async function deletePayment(id) { if (!confirm('Delete this payment?')) return; try { const r = await fetch(`${API_BASE}/payments/${id}`, {method: 'DELETE'}); const res = await r.json(); if (res.success) { showToast('Deleted!'); loadPayments(); loadDashboard(); } else showToast(res.message || 'Failed', 'error'); } catch (e) { showToast('Failed', 'error'); } }
-async function deleteComplaint(id) { if (!confirm('Delete this complaint?')) return; try { const r = await fetch(`${API_BASE}/complaints/${id}`, {method: 'DELETE'}); const res = await r.json(); if (res.success) { showToast('Deleted!'); loadComplaints(); } else showToast(res.message || 'Failed', 'error'); } catch (e) { showToast('Failed', 'error'); } }
-async function deleteVisit(id) { if (!confirm('Delete this visit?')) return; try { const r = await fetch(`${API_BASE}/visits/${id}`, {method: 'DELETE'}); const res = await r.json(); if (res.success) { showToast('Deleted!'); loadVisits(); } else showToast(res.message || 'Failed', 'error'); } catch (e) { showToast('Failed', 'error'); } }
-async function deleteCleaning(id) { if (!confirm('Delete this task?')) return; try { const r = await fetch(`${API_BASE}/cleaning/${id}`, {method: 'DELETE'}); const res = await r.json(); if (res.success) { showToast('Deleted!'); loadCleaning(); } else showToast(res.message || 'Failed', 'error'); } catch (e) { showToast('Failed', 'error'); } }
+async function deleteRoom(id) { if (!confirm('Delete this room?')) return; try { const r = await fetch(`${API_BASE}/rooms/${id}`, { method: 'DELETE' }); const res = await r.json(); if (res.success) { showToast('Deleted!'); loadRooms(); } else showToast(res.message || 'Failed', 'error'); } catch (e) { showToast('Failed', 'error'); } }
+async function deleteResident(id) { if (!confirm('Delete this resident?')) return; try { const r = await fetch(`${API_BASE}/residents/${id}`, { method: 'DELETE' }); const res = await r.json(); if (res.success) { showToast('Deleted!'); loadResidents(); } else showToast(res.message || 'Failed', 'error'); } catch (e) { showToast('Failed', 'error'); } }
+async function deletePayment(id) { if (!confirm('Delete this payment?')) return; try { const r = await fetch(`${API_BASE}/payments/${id}`, { method: 'DELETE' }); const res = await r.json(); if (res.success) { showToast('Deleted!'); loadPayments(); loadDashboard(); } else showToast(res.message || 'Failed', 'error'); } catch (e) { showToast('Failed', 'error'); } }
+async function deleteComplaint(id) { if (!confirm('Delete this complaint?')) return; try { const r = await fetch(`${API_BASE}/complaints/${id}`, { method: 'DELETE' }); const res = await r.json(); if (res.success) { showToast('Deleted!'); loadComplaints(); } else showToast(res.message || 'Failed', 'error'); } catch (e) { showToast('Failed', 'error'); } }
+async function deleteVisit(id) { if (!confirm('Delete this visit?')) return; try { const r = await fetch(`${API_BASE}/visits/${id}`, { method: 'DELETE' }); const res = await r.json(); if (res.success) { showToast('Deleted!'); loadVisits(); } else showToast(res.message || 'Failed', 'error'); } catch (e) { showToast('Failed', 'error'); } }
+async function deleteCleaning(id) { if (!confirm('Delete this task?')) return; try { const r = await fetch(`${API_BASE}/cleaning/${id}`, { method: 'DELETE' }); const res = await r.json(); if (res.success) { showToast('Deleted!'); loadCleaning(); } else showToast(res.message || 'Failed', 'error'); } catch (e) { showToast('Failed', 'error'); } }
 
 // Update functions
 async function updateComplaintStatus(id, status) {
@@ -757,7 +757,7 @@ async function updateVisitStatus(id, status) {
 async function markCleaningComplete(id) {
     const task = allCleaningTasks.find(t => t.id === id);
     if (!task) return;
-    try { const r = await fetch(`${API_BASE}/cleaning/${id}`, { method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({...task, completionStatus: 'Completed'}) }); const res = await r.json(); if (res.success) { showToast('Completed!'); loadCleaning(); } else showToast(res.message || 'Failed', 'error'); } catch (e) { showToast('Failed', 'error'); }
+    try { const r = await fetch(`${API_BASE}/cleaning/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...task, completionStatus: 'Completed' }) }); const res = await r.json(); if (res.success) { showToast('Completed!'); loadCleaning(); } else showToast(res.message || 'Failed', 'error'); } catch (e) { showToast('Failed', 'error'); }
 }
 
 // ============ ATTENDANCE FUNCTIONS ============
@@ -886,7 +886,7 @@ async function showMarkAttendanceModal() {
 // Attendance form submission
 const attendanceFormEl = document.getElementById('attendanceForm');
 if (attendanceFormEl) {
-    attendanceFormEl.addEventListener('submit', async function(e) {
+    attendanceFormEl.addEventListener('submit', async function (e) {
         e.preventDefault();
         const data = {
             residentId: parseInt(document.getElementById('attendanceResident').value),
@@ -898,7 +898,7 @@ if (attendanceFormEl) {
         };
         try {
             const response = await fetch(`${API_BASE}/attendance`, {
-                method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)
             });
             const result = await response.json();
             if (result.success) { showToast('Attendance marked!'); closeModal('attendanceModal'); loadAttendance(); }
@@ -959,7 +959,7 @@ async function deleteAttendance(id) {
 }
 
 function getAttendanceStatusColor(status) {
-    return {'PRESENT': 'success', 'ABSENT': 'danger', 'LEAVE': 'warning'}[status] || 'info';
+    return { 'PRESENT': 'success', 'ABSENT': 'danger', 'LEAVE': 'warning' }[status] || 'info';
 }
 
 // ============ FOOD PREFERENCE FUNCTIONS ============
@@ -1062,11 +1062,11 @@ async function loadFoodByDate() {
 }
 
 // Badge colors
-function getStatusColor(status) { return {'AVAILABLE': 'success', 'OCCUPIED': 'warning', 'MAINTENANCE': 'danger', 'ACTIVE': 'success', 'PENDING': 'warning', 'INACTIVE': 'danger'}[status] || 'info'; }
-function getPaymentStatusColor(status) { return {'PAID': 'success', 'PENDING': 'warning', 'LATE': 'danger'}[status] || 'info'; }
-function getComplaintStatusColor(status) { return {'PENDING': 'warning', 'IN_PROGRESS': 'info', 'RESOLVED': 'success'}[status] || 'info'; }
-function getPriorityColor(priority) { return {'LOW': 'info', 'MEDIUM': 'warning', 'HIGH': 'danger'}[priority] || 'info'; }
-function getVisitStatusColor(status) { return {'NEW': 'info', 'CONTACTED': 'warning', 'CLOSED': 'success'}[status] || 'info'; }
+function getStatusColor(status) { return { 'AVAILABLE': 'success', 'OCCUPIED': 'warning', 'MAINTENANCE': 'danger', 'ACTIVE': 'success', 'PENDING': 'warning', 'INACTIVE': 'danger' }[status] || 'info'; }
+function getPaymentStatusColor(status) { return { 'PAID': 'success', 'PENDING': 'warning', 'LATE': 'danger' }[status] || 'info'; }
+function getComplaintStatusColor(status) { return { 'PENDING': 'warning', 'IN_PROGRESS': 'info', 'RESOLVED': 'success' }[status] || 'info'; }
+function getPriorityColor(priority) { return { 'LOW': 'info', 'MEDIUM': 'warning', 'HIGH': 'danger' }[priority] || 'info'; }
+function getVisitStatusColor(status) { return { 'NEW': 'info', 'CONTACTED': 'warning', 'CLOSED': 'success' }[status] || 'info'; }
 
 // Auto refresh
 function startAutoRefresh() {
